@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>10K Run Pace Calculator — Splits, Finish Time &amp; Race Pace</title>
+  <meta name="description" content="Free 10K pace calculator. Convert goal finish time to min/km &amp; min/mi, get km/mile/5K splits, even or negative-split plans, and Riegel race predictions — inspired by PaceSplit, McMillan &amp; Daniels VDOT tools.">
+  <meta name="google-site-verification" content="uz_j2c_UOuyTXyW6W87egnN8gHCyfSqm3kyY_XEx62w" />
+  <meta name="theme-color" content="#0369A1">
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --primary:#0369A1;--primary-dark:#075985;--primary-light:#E0F2FE;
+      --accent:#0EA5E9;--ink:#0C4A6E;--muted:#64748B;--line:#E2E8F0;
+      --bg:#F0F9FF;--card:#fff;--radius:16px;
+      --shadow:0 8px 32px rgba(3,105,161,.08);
+      --ok:#059669;--warn:#D97706;
+    }
+    body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:#1E293B;line-height:1.65;font-size:15px}
+    .container{max-width:1080px;margin:0 auto;padding:0 20px}
+    header{background:#fff;border-bottom:1px solid var(--line);padding:16px 0;position:sticky;top:0;z-index:10}
+    .logo{font-size:20px;font-weight:800;color:var(--primary);text-decoration:none}
+    .hero{padding:36px 0 22px;text-align:center;background:linear-gradient(165deg,#E0F2FE,#BAE6FD 50%,#F0F9FF)}
+    .hero-badge{display:inline-block;background:var(--primary-light);color:var(--primary-dark);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:6px 14px;border-radius:999px;margin-bottom:12px}
+    .hero h1{font-size:clamp(26px,4vw,38px);font-weight:800;color:var(--ink);margin-bottom:8px;letter-spacing:-.02em}
+    .hero p{max-width:720px;margin:0 auto;color:var(--muted);font-size:15px}
+    .metrics{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}
+    .metric-pill{padding:8px 14px;background:#fff;border:1px solid var(--line);border-radius:999px;font-size:12px;font-weight:700;color:var(--ink)}
+    .metric-pill span{color:var(--primary)}
+    .layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:24px;align-items:start;margin:28px 0}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:28px;position:relative;z-index:5}
+    .card h2{font-size:18px;font-weight:800;color:var(--ink);margin-bottom:4px}
+    .card .sub{font-size:13px;color:var(--muted);margin-bottom:18px}
+    .sec-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--primary-dark);margin:16px 0 10px}
+    .sec-label:first-of-type{margin-top:0}
+    .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:14px}
+    .form-grid.three{grid-template-columns:repeat(3,1fr)}
+    label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:5px}
+    .input{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:11px;font:inherit;font-size:14px;font-weight:600;background:#fff}
+    .input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(3,105,161,.12)}
+    .hint{font-size:12px;color:var(--muted);padding:11px 12px;background:#F8FAFC;border-radius:10px;border-left:3px solid var(--accent);margin-bottom:14px}
+    .unit-row,.mode-row,.goal-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+    .unit-btn,.mode-btn,.goal-btn{padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer;color:var(--muted);pointer-events:auto}
+    .goal-btn{border-radius:999px;padding:9px 14px}
+    .unit-btn.active,.mode-btn.active,.goal-btn.active{border-color:var(--primary);background:var(--primary-light);color:var(--primary-dark)}
+    .panel{display:none}
+    .panel.show{display:block}
+    .btn-row{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:6}
+    .btn-main,.btn-ghost{position:relative;z-index:6;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none;pointer-events:auto}
+    .btn-main{flex:1;min-width:140px;padding:14px 20px;background:linear-gradient(135deg,#0EA5E9,#0369A1);color:#fff;border:none;border-radius:11px;font:inherit;font-size:15px;font-weight:800}
+    .btn-ghost{padding:14px 20px;border:1.5px solid var(--line);border-radius:11px;background:#fff;font:inherit;font-size:14px;font-weight:700;color:var(--muted)}
+    .results{display:none;margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+    .results.show{display:block}
+    .plan-preview{margin-top:22px;padding-top:20px;border-top:1px dashed var(--line)}
+    .plan-preview.hide{display:none}
+    .plan-preview h3{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:4px}
+    .plan-preview .pv-sub{font-size:13px;color:var(--muted);margin-bottom:14px}
+    .preview-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+    .preview-cell{background:#F8FAFC;border:1px dashed #CBD5E1;border-radius:12px;padding:14px;text-align:center}
+    .preview-cell .k{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+    .preview-cell .v{font-size:14px;font-weight:800;color:#94A3B8}
+    .result-hero{text-align:center;color:#fff;border-radius:18px;padding:26px;margin-bottom:16px;background:linear-gradient(145deg,#0EA5E9,#0369A1)}
+    .result-hero .lbl{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;opacity:.92}
+    .result-hero .val{font-size:clamp(32px,7vw,52px);font-weight:900;margin:8px 0 4px}
+    .result-hero .sub{font-size:14px;opacity:.95}
+    .result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+    .result-cell{background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+    .result-cell .k{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+    .result-cell .v{font-size:14px;font-weight:800;color:var(--primary-dark)}
+    .result-cell .v.ok{color:var(--ok)}
+    .split-table,.compare-table,.summary-table,.ref-table{width:100%;border-collapse:collapse}
+    .split-table,.compare-table{font-size:13px;margin:14px 0}
+    .split-table th,.split-table td,.compare-table th,.compare-table td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}
+    .split-table th,.compare-table th{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--muted);background:#F8FAFC}
+    .split-table td:last-child,.split-table th:last-child,.compare-table td:last-child,.compare-table th:last-child{text-align:right;font-weight:700}
+    .split-table tr.half td,.compare-table tr.highlight td{background:var(--primary-light);font-weight:700;color:var(--primary-dark)}
+    .split-table tr.finish td{background:#E0F2FE;font-weight:800;color:var(--primary-dark)}
+    .split-wrap{max-height:360px;overflow-y:auto;border:1px solid var(--line);border-radius:12px}
+    .split-wrap .split-table{margin:0}
+    .summary-table{font-size:14px}
+    .summary-table td{padding:9px 0;border-bottom:1px solid var(--line)}
+    .summary-table td:first-child{color:var(--muted);font-weight:600;width:52%}
+    .summary-table td:last-child{font-weight:700;text-align:right}
+    .tip-box,.note-box{margin-top:12px;padding:12px;border-radius:10px;font-size:12px;line-height:1.6}
+    .tip-box{background:var(--primary-light);border:1px solid #BAE6FD;color:var(--primary-dark)}
+    .note-box{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E}
+    .sidebar{display:flex;flex-direction:column;gap:14px}
+    .sidebar-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+    .sidebar-card h3{font-size:14px;font-weight:800;margin-bottom:10px}
+    .ref-table{font-size:12px}
+    .ref-table td{padding:6px 0;border-bottom:1px dashed var(--line)}
+    .ref-table td:last-child{text-align:right;font-weight:700}
+    .sidebar-list{list-style:none;font-size:12px;color:var(--muted);line-height:1.9}
+    .guide-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:28px 0}
+    .guide-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+    .guide-card h2{font-size:16px;font-weight:800;margin-bottom:8px}
+    .guide-card p,.guide-card li{font-size:14px;color:var(--muted)}
+    .guide-card ul{padding-left:18px;margin-top:6px}
+    .formula-box{background:#F8FAFC;border:1px solid var(--line);border-radius:10px;padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.8;margin:12px 0;color:var(--ink)}
+    .content-block{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:0 0 20px}
+    .content-block h2{font-size:17px;font-weight:800;color:var(--ink);margin-bottom:8px}
+    .content-block p,.content-block li{font-size:14px;color:var(--muted)}
+    .content-block ul{padding-left:18px;margin-top:8px}
+    .content-block li{margin-bottom:4px}
+    .chart-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:20px}
+    .pct-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 8px}
+    .pct-card{background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:14px}
+    .pct-card .t{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+    .pct-card .v{font-size:20px;font-weight:900;color:var(--primary-dark)}
+    .pct-card .d{font-size:12px;color:var(--muted);margin-top:4px}
+    details{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+    details[open]{border-color:var(--primary)}
+    summary{padding:13px 16px;font-weight:700;cursor:pointer;list-style:none;font-size:14px}
+    summary::-webkit-details-marker{display:none}
+    details p{padding:0 16px 14px;font-size:13px;color:var(--muted);line-height:1.65}
+    footer{text-align:center;padding:24px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);background:#fff;margin-top:20px}
+    .ad-top,.ad-sidebar,.ad-bottom,.ad-mid{display:flex;justify-content:center;align-items:center;margin:16px auto;overflow:hidden;min-height:50px;background:transparent;position:relative;z-index:0}
+    .ad-top{width:100%;max-width:728px;min-height:90px}
+    .ad-mid{width:100%;max-width:728px;min-height:90px;margin:8px auto 24px}
+    .ad-sidebar{width:100%;max-width:300px;min-height:250px;border-radius:var(--radius)}
+    .ad-bottom{width:100%;max-width:320px;min-height:50px}
+    .sec-title{font-size:18px;font-weight:800;margin-bottom:12px;color:var(--ink)}
+    .more-tools{margin:28px 0 8px;padding:20px;background:#fff;border:1px solid var(--line);border-radius:16px}
+    .more-tools h2{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:12px}
+    .more-tools .links{display:flex;flex-wrap:wrap;gap:8px}
+    .more-tools a{font-size:12px;font-weight:700;color:var(--primary-dark);text-decoration:none;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:#fff}
+    .more-tools a:hover{border-color:var(--primary);background:var(--primary-light)}
+    @media(max-width:860px){
+      .layout,.form-grid,.form-grid.three,.result-grid,.guide-grid,.preview-grid,.pct-grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="container"><a href="../" class="logo">10K Run Pace Calculator</a></div>
+</header>
+
+<section class="hero">
+  <div class="container">
+    <span class="hero-badge">10.0 km · 6.21 mi · Splits · Riegel</span>
+    <h1>10K Run Pace Calculator</h1>
+    <p>Dial in your 10K goal finish time or target pace — get min/km &amp; min/mi, speed, 5K checkpoint, and km / mile / 5K split tables. Even or negative-split plans plus Riegel race predictions. Inspired by PaceSplit, McMillan Running &amp; Daniels VDOT tools.</p>
+    <div class="metrics">
+      <div class="metric-pill"><span>10K</span> = 10.0 km</div>
+      <div class="metric-pill"><span>50:00</span> → 5:00/km</div>
+      <div class="metric-pill"><span>−2%</span> negative split</div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <div class="ad-top">
+    <script>atOptions={'key':'b31a21d357a574f5abfe948e08497cc3','format':'iframe','height':90,'width':728,'params':{}};</script>
+    <script src="https://www.highperformanceformat.com/b31a21d357a574f5abfe948e08497cc3/invoke.js"></script>
+    <!-- 顶部广告脚本（加了属性） -->
+    <script data-cfasync="false" src="https://adsterra-xxx1.js"></script>
+  </div>
+</div>
+
+<div class="container">
+  <div class="layout">
+    <main class="card">
+      <h2>Plan your 10K pace</h2>
+      <p class="sub">Enter a goal finish time or target pace. Get even or negative-split ladders at every km, mile, or 5K — plus equivalent race estimates.</p>
+
+      <div class="sec-label">Display units</div>
+      <div class="unit-row" id="unitRow">
+        <button type="button" class="unit-btn active" data-unit="met">Metric (km)</button>
+        <button type="button" class="unit-btn" data-unit="imp">Imperial (mi)</button>
+      </div>
+
+      <div class="sec-label">Calculate from</div>
+      <div class="mode-row" id="modeRow">
+        <button type="button" class="mode-btn active" data-mode="time">Goal finish time</button>
+        <button type="button" class="mode-btn" data-mode="pace">Target pace</button>
+      </div>
+
+      <div class="panel show" id="panelTime">
+        <div class="sec-label">Goal finish time</div>
+        <div class="goal-row" id="goalPresets">
+          <button type="button" class="goal-btn" data-m="40" data-s="0">40:00</button>
+          <button type="button" class="goal-btn" data-m="45" data-s="0">45:00</button>
+          <button type="button" class="goal-btn active" data-m="50" data-s="0">50:00</button>
+          <button type="button" class="goal-btn" data-m="55" data-s="0">55:00</button>
+          <button type="button" class="goal-btn" data-m="60" data-s="0">60:00</button>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label for="goalM">Minutes</label>
+            <input class="input" type="number" id="goalM" value="50" min="25" max="120" step="1">
+          </div>
+          <div>
+            <label for="goalS">Seconds</label>
+            <input class="input" type="number" id="goalS" value="0" min="0" max="59" step="1">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panelPace">
+        <div class="sec-label">Target pace <span id="paceUnitLbl">per km</span></div>
+        <div class="form-grid">
+          <div>
+            <label for="paceMin">Minutes</label>
+            <input class="input" type="number" id="paceMin" value="5" min="2" max="15" step="1">
+          </div>
+          <div>
+            <label for="paceSec">Seconds</label>
+            <input class="input" type="number" id="paceSec" value="0" min="0" max="59" step="1">
+          </div>
+        </div>
+      </div>
+
+      <div class="sec-label">Split interval</div>
+      <div class="mode-row" id="intervalRow">
+        <button type="button" class="mode-btn active" data-int="km">Per km</button>
+        <button type="button" class="mode-btn" data-int="mi">Per mile</button>
+        <button type="button" class="mode-btn" data-int="5k">Per 5K</button>
+      </div>
+
+      <div class="sec-label">Split strategy</div>
+      <div class="mode-row" id="splitRow">
+        <button type="button" class="mode-btn active" data-split="even">Even pace</button>
+        <button type="button" class="mode-btn" data-split="neg">Negative split (−2%)</button>
+      </div>
+
+      <p class="hint">A 10K is 10.0 km (6.21371 mi) — 25 laps of a 400 m track. Even pace = steady effort. Negative split runs the first 5K ~2% slower and the second 5K ~2% faster — a common race-day strategy.</p>
+
+      <div class="btn-row">
+        <button type="button" class="btn-main" id="btnCalc">Calculate pace</button>
+        <button type="button" class="btn-ghost" id="btnReset">Reset</button>
+      </div>
+
+      <div class="results" id="results"></div>
+
+      <div class="plan-preview" id="planPreview">
+        <h3>Your pace plan preview</h3>
+        <p class="pv-sub">Enter a goal and tap Calculate — you’ll get a full breakdown like this:</p>
+        <div class="preview-grid">
+          <div class="preview-cell"><div class="k">Pace /km</div><div class="v">5:00</div></div>
+          <div class="preview-cell"><div class="k">Pace /mi</div><div class="v">8:03</div></div>
+          <div class="preview-cell"><div class="k">Finish</div><div class="v">50:00</div></div>
+        </div>
+        <p class="pv-sub" style="margin:0;text-align:center">Includes split ladder, 5K checkpoint, speed &amp; Riegel race equivalents.</p>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sidebar-card">
+        <h3>Quick goals</h3>
+        <table class="ref-table">
+          <tr><td>40:00</td><td>4:00/km</td></tr>
+          <tr><td>45:00</td><td>4:30/km</td></tr>
+          <tr><td>50:00</td><td>5:00/km</td></tr>
+          <tr><td>55:00</td><td>5:30/km</td></tr>
+          <tr><td>60:00</td><td>6:00/km</td></tr>
+        </table>
+      </div>
+      <div class="sidebar-card">
+        <h3>10K facts</h3>
+        <ul class="sidebar-list">
+          <li>· 10.0 km · 6.21371 mi</li>
+          <li>· 25 × 400 m track laps</li>
+          <li>· Near-threshold effort</li>
+          <li>· ~10–15% slower than 5K pace</li>
+          <li>· Median recreational ~55:00</li>
+        </ul>
+      </div>
+      <div class="sidebar-card">
+        <h3>Quick example</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:10px">50:00 finish → 5:00/km · 8:03/mi · 12.0 km/h · 25:00 at 5K.</p>
+        <button type="button" class="btn-ghost" style="width:100%" id="btnExample">Load 50:00 example</button>
+      </div>
+      <div class="ad-sidebar">
+        <script>atOptions={'key':'5b2625d96c11d7b599cea160717bc0f6','format':'iframe','height':250,'width':300,'params':{}};</script>
+        <script src="https://www.highperformanceformat.com/5b2625d96c11d7b599cea160717bc0f6/invoke.js"></script>
+      </div>
+    </aside>
+  </div>
+
+  <section class="guide-grid">
+    <div class="guide-card">
+      <h2>How pace is calculated</h2>
+      <p>Pace is finish time divided by distance. Speed is the inverse. A 50-minute 10K needs exactly 5:00 per km.</p>
+      <div class="formula-box">pace/km = time ÷ 10<br>pace/mi = pace/km × 1.60934<br>speed = 60 ÷ pace_min</div>
+    </div>
+    <div class="guide-card">
+      <h2>5K vs 10K pacing</h2>
+      <ul>
+        <li><strong>5K</strong> — VO₂max, sharper, more forgiving</li>
+        <li><strong>10K</strong> — threshold, unrelenting</li>
+        <li>Expect ~10–15% slower per km than 5K</li>
+        <li>Even pacing matters more at 10K</li>
+      </ul>
+    </div>
+    <div class="guide-card">
+      <h2>Build 10K fitness</h2>
+      <ul>
+        <li>Threshold: 20–40 min comfortably hard</li>
+        <li>VO₂ intervals: 5–8 × 1000 m</li>
+        <li>Long easy: build to 12–16 km</li>
+        <li>Race-pace: 4 × 2 km @ goal pace</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="ad-mid">
+    <!-- 文中广告脚本（加了属性） -->
+    <script data-cfasync="false" src="https://adsterra-xxx2.js"></script>
+  </div>
+
+  <div class="content-block">
+    <h2>What is a good 10K time?</h2>
+    <p>Across large road races, the recreational median finish is about <strong>55:00</strong> (~5:30/km). Competitive club runners often land near <strong>42:00</strong>; a top-percentile recreational effort is around <strong>33:00</strong>. World records sit near 26–29 minutes. Use age, training history, and a recent 5K — not a single chart — to set a realistic goal.</p>
+    <div class="pct-grid">
+      <div class="pct-card"><div class="t">Median</div><div class="v">55:00</div><div class="d">~5:30/km · recreational</div></div>
+      <div class="pct-card"><div class="t">Top 10%</div><div class="v">42:00</div><div class="d">~4:12/km · club level</div></div>
+      <div class="pct-card"><div class="t">Top 1%</div><div class="v">33:00</div><div class="d">~3:18/km · elite-adjacent</div></div>
+    </div>
+  </div>
+
+  <div class="content-block">
+    <h2>Even pace vs negative split</h2>
+    <p>Even pacing holds the same time every km. A <strong>negative split</strong> (first half ~2% slower) helps many runners avoid a late fade — especially on flat courses. Practice goal pace in tempo runs and a race-pace simulation before race day; hills, heat, and crowds will still force adjustments.</p>
+  </div>
+
+  <h2 class="sec-title">Goal time → pace chart</h2>
+  <p style="font-size:13px;color:var(--muted);margin:-4px 0 12px">Required pace for common 10K finish times (10.0 km / 6.21371 mi). Paces rounded to the nearest second.</p>
+  <div class="chart-wrap">
+    <table class="compare-table" id="goalChart">
+      <thead>
+        <tr><th>Goal time</th><th>Pace /km</th><th>Pace /mi</th><th>Speed (km/h)</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <h2 class="sec-title">FAQ</h2>
+  <details>
+    <summary>How do I calculate 10K pace from finish time?</summary>
+    <p>Divide your goal time (in minutes) by 10 for min/km, or by 6.21371 for min/mi. Example: 50:00 → 5:00/km and about 8:03/mi. This calculator also builds the full split ladder for you.</p>
+  </details>
+  <details>
+    <summary>What pace do I need for a 50-minute 10K?</summary>
+    <p>Exactly 5:00 per kilometre (8:03 per mile), averaging 12.0 km/h (7.5 mph). Hit the 5K mark at 25:00 on an even-pace plan.</p>
+  </details>
+  <details>
+    <summary>Should I run even splits or a negative split?</summary>
+    <p>Even splits are the simplest mental model. Negative splits (first 5K a little slower) often produce better finishing kicks for experienced runners. Beginners usually do best starting conservatively and settling into goal pace after 1–2 km.</p>
+  </details>
+  <details>
+    <summary>How much slower is 10K pace than 5K pace?</summary>
+    <p>Typically about 10–15% slower per kilometre — the 10K sits closer to lactate threshold, while a hard 5K sits nearer VO₂max. Riegel’s formula (t₂ = t₁ × (d₂/d₁)^1.06) is a common way to convert between distances.</p>
+  </details>
+  <details>
+    <summary>How should I train for a 10K goal pace?</summary>
+    <p>Mix easy mileage, one threshold session (20–40 minutes comfortably hard), one VO₂ session (e.g. 5–8 × 1000 m), and a long aerobic run peaking around 12–16 km. Two to three weeks out, run 4 × 2 km at goal pace with short jog recoveries.</p>
+  </details>
+  <details>
+    <summary>Is a 10K exactly 6.2 miles?</summary>
+    <p>A road 10K is 10.000 km, which equals 6.21371 miles. Many apps round to 6.2 mi; this tool uses the precise conversion so mile and kilometre paces stay consistent.</p>
+  </details>
+</div>
+
+<div class="container">
+  <div class="ad-bottom">
+    <script>atOptions={'key':'5a3667e1a909df26029e97d7d01cf2b5','format':'iframe','height':50,'width':320,'params':{}};</script>
+    <script src="https://www.highperformanceformat.com/5a3667e1a909df26029e97d7d01cf2b5/invoke.js"></script>
+    <!-- 底部广告脚本（加了属性） -->
+    <script data-cfasync="false" src="https://adsterra-xxx3.js"></script>
+  </div>
+</div>
+
+<div class="container">
+  <div class="more-tools">
+    <h2>More tools on QuickCalc Hub</h2>
+    <div class="links">
+      <a href="../ns-58/">Marathon Pace (Splits)</a>
+      <a href="../ns-10/">Marathon Pace Calculator</a>
+      <a href="../ns-1/">VO2 Max Running Calculator</a>
+      <a href="../ns-2/">Running Heart Rate Zones</a>
+      <a href="../">All tools</a>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="container">10K Run Pace Calculator — educational tool inspired by PaceSplit, McMillan Running &amp; Daniels-style race conversions. Not coaching or medical advice.</div>
+</footer>
+
+<script>
+(function(){
+  var DIST_KM=10;
+  var DIST_MI=10/1.609344; /* 6.2137119… */
+  var HALF_KM=5;
+  var HALF_MI=DIST_MI/2;
+  var KM_PER_MI=1.609344;
+
+  var unit='met', mode='time', interval='km', splitMode='even';
+
+  var byId=function(id){return document.getElementById(id);};
+
+  function pad2(n){return (n<10?'0':'')+Math.floor(n);}
+
+  function fmtClock(sec){
+    /* 10K times as total minutes:seconds (50:00, 60:00, 90:00) — matches PaceSplit style */
+    sec=Math.round(sec);
+    if(sec<0)sec=0;
+    var m=Math.floor(sec/60), s=sec%60;
+    return m+':'+pad2(s);
+  }
+
+  function fmtPace(secPerUnit){
+    if(!isFinite(secPerUnit)||secPerUnit<=0) return '—';
+    var m=Math.floor(secPerUnit/60);
+    var s=Math.round(secPerUnit%60);
+    if(s===60){m++;s=0;}
+    return m+':'+pad2(s);
+  }
+
+  function getGoalSec(){
+    return (parseInt(byId('goalM').value,10)||0)*60+(parseInt(byId('goalS').value,10)||0);
+  }
+
+  function getPaceSec(){
+    return (parseInt(byId('paceMin').value,10)||0)*60+(parseInt(byId('paceSec').value,10)||0);
+  }
+
+  function riegel(t1,d1,d2){
+    return t1*Math.pow(d2/d1,1.06);
+  }
+
+  function cumTimeAt(distMarker,totalSec,fullDist,halfDist){
+    if(splitMode==='even') return totalSec*(distMarker/fullDist);
+    if(distMarker<=halfDist) return totalSec*0.51*(distMarker/halfDist);
+    return totalSec*0.51+totalSec*0.49*((distMarker-halfDist)/(fullDist-halfDist));
+  }
+
+  function buildSplits(totalSec){
+    var markers=[], isKm=true, half=HALF_KM, full=DIST_KM, unitLbl='km';
+
+    if(interval==='km'){
+      for(var k=1;k<=10;k++) markers.push(k);
+      isKm=true; half=HALF_KM; full=DIST_KM; unitLbl='km';
+    }else if(interval==='mi'){
+      for(var mi=1;mi<=6;mi++) markers.push(mi);
+      markers.push(HALF_MI);
+      markers.push(DIST_MI);
+      markers.sort(function(a,b){return a-b;});
+      isKm=false; half=HALF_MI; full=DIST_MI; unitLbl='mi';
+    }else{
+      markers=[5,10];
+      isKm=true; half=HALF_KM; full=DIST_KM; unitLbl='km';
+    }
+
+    var rows=[], prevDist=0, prevCum=0;
+    for(var i=0;i<markers.length;i++){
+      var d=markers[i];
+      var cum=cumTimeAt(d,totalSec,full,half);
+      var segPace=(cum-prevCum)/(d-prevDist);
+      var label;
+      if(interval==='5k'){
+        label=d===10?'Finish (10K)':d+' km';
+      }else if(isKm){
+        label=d===10?'Finish (10.0 km)':d+'.00 km';
+      }else{
+        if(Math.abs(d-DIST_MI)<0.001) label='Finish (6.21 mi)';
+        else if(Math.abs(d-HALF_MI)<0.001) label='Halfway ('+HALF_MI.toFixed(2)+' mi)';
+        else label=d+' mi';
+      }
+      var cls='';
+      if((isKm&&Math.abs(d-5)<0.01)||(!isKm&&Math.abs(d-HALF_MI)<0.01)) cls=' class="half"';
+      if(i===markers.length-1) cls=' class="finish"';
+      rows.push('<tr'+cls+'><td>'+label+'</td><td>'+fmtPace(segPace)+' /'+unitLbl+'</td><td>'+fmtClock(cum)+'</td></tr>');
+      prevDist=d; prevCum=cum;
+    }
+    return rows.join('');
+  }
+
+  function percentileNote(totalSec){
+    var min=totalSec/60;
+    if(min<=33) return 'Elite-adjacent — roughly top 1% of recreational fields.';
+    if(min<=42) return 'Strong club level — roughly top 10% at many road races.';
+    if(min<=48) return 'Solid recreational — around the 25th percentile.';
+    if(min<=55) return 'Near the global recreational median (~55:00).';
+    if(min<=62) return 'Common recreational band — around the 75th percentile.';
+    if(min<=70) return 'Often includes run/walk — around the 90th percentile.';
+    return 'Finish is the win — build consistency before chasing pace.';
+  }
+
+  function calc(){
+    var totalSec, paceKm, paceMi;
+
+    if(mode==='time'){
+      totalSec=getGoalSec();
+      if(totalSec<25*60||totalSec>120*60){
+        alert('Enter a finish time between 25:00 and 120:00.');
+        return;
+      }
+      paceKm=totalSec/DIST_KM;
+      paceMi=totalSec/DIST_MI;
+    }else{
+      var pSec=getPaceSec();
+      if(pSec<150||pSec>900){
+        alert('Enter pace between 2:30 and 15:00 per unit.');
+        return;
+      }
+      if(unit==='met'){
+        paceKm=pSec;
+        paceMi=pSec*KM_PER_MI;
+        totalSec=paceKm*DIST_KM;
+      }else{
+        paceMi=pSec;
+        paceKm=pSec/KM_PER_MI;
+        totalSec=paceMi*DIST_MI;
+      }
+      if(totalSec<25*60||totalSec>120*60){
+        alert('That pace implies a finish outside 25:00–120:00. Check units.');
+        return;
+      }
+    }
+
+    var speedKmh=3600/paceKm;
+    var speedMph=3600/paceMi;
+    var halfEven=totalSec/2;
+    var halfPlan=cumTimeAt(HALF_KM,totalSec,DIST_KM,HALF_KM);
+    var heroPace=unit==='met'?fmtPace(paceKm)+' /km':fmtPace(paceMi)+' /mi';
+    var altPace=unit==='met'?fmtPace(paceMi)+' /mi':fmtPace(paceKm)+' /km';
+
+    var t5k=riegel(totalSec,DIST_KM,5);
+    var tHm=riegel(totalSec,DIST_KM,21.0975);
+    var tMar=riegel(totalSec,DIST_KM,42.195);
+
+    var intLabel=interval==='km'?'Per kilometre':(interval==='mi'?'Per mile':'Per 5K');
+    var stratLabel=splitMode==='even'?'Even pace':'Negative split (−2% first half)';
+    var splitTitle=intLabel+' splits · '+stratLabel.toLowerCase();
+
+    var html='';
+    html+='<div class="result-hero"><div class="lbl">Target 10K pace</div>';
+    html+='<div class="val">'+heroPace+'</div>';
+    html+='<div class="sub">Finish '+fmtClock(totalSec)+' · '+altPace+' · '+speedKmh.toFixed(1)+' km/h</div></div>';
+
+    html+='<div class="result-grid">';
+    html+='<div class="result-cell"><div class="k">Finish time</div><div class="v">'+fmtClock(totalSec)+'</div></div>';
+    html+='<div class="result-cell"><div class="k">5K checkpoint</div><div class="v ok">'+fmtClock(halfPlan)+'</div></div>';
+    html+='<div class="result-cell"><div class="k">Speed</div><div class="v">'+speedKmh.toFixed(1)+' km/h</div></div>';
+    html+='<div class="result-cell"><div class="k">Pace /km</div><div class="v">'+fmtPace(paceKm)+'</div></div>';
+    html+='<div class="result-cell"><div class="k">Pace /mi</div><div class="v">'+fmtPace(paceMi)+'</div></div>';
+    html+='<div class="result-cell"><div class="k">Speed mph</div><div class="v">'+speedMph.toFixed(1)+'</div></div>';
+    html+='</div>';
+
+    html+='<h3 style="font-size:14px;font-weight:800;margin:16px 0 8px;color:var(--ink)">'+splitTitle+'</h3>';
+    html+='<div class="split-wrap"><table class="split-table"><thead><tr><th>Marker</th><th>Segment pace</th><th>Cumulative</th></tr></thead><tbody>';
+    html+=buildSplits(totalSec);
+    html+='</tbody></table></div>';
+
+    html+='<h3 style="font-size:14px;font-weight:800;margin:16px 0 8px;color:var(--ink)">Riegel race equivalents</h3>';
+    html+='<p style="font-size:12px;color:var(--muted);margin-bottom:4px">t₂ = t₁ × (d₂/d₁)^1.06 from your 10K time — rough guides, not guarantees.</p>';
+    html+='<table class="compare-table"><thead><tr><th>Distance</th><th>Est. time</th><th>Est. pace</th></tr></thead><tbody>';
+    html+='<tr><td>5K</td><td>'+fmtClock(t5k)+'</td><td>'+fmtPace(t5k/5)+' /km</td></tr>';
+    html+='<tr class="highlight"><td>10K (input)</td><td>'+fmtClock(totalSec)+'</td><td>'+fmtPace(paceKm)+' /km</td></tr>';
+    html+='<tr><td>Half marathon</td><td>'+fmtClock(tHm)+'</td><td>'+fmtPace(tHm/21.0975)+' /km</td></tr>';
+    html+='<tr><td>Marathon</td><td>'+fmtClock(tMar)+'</td><td>'+fmtPace(tMar/42.195)+' /km</td></tr>';
+    html+='</tbody></table>';
+
+    html+='<table class="summary-table">';
+    html+='<tr><td>Distance</td><td>10.0 km · '+DIST_MI.toFixed(2)+' mi</td></tr>';
+    html+='<tr><td>Input mode</td><td>'+(mode==='time'?'Goal finish time':'Target pace')+'</td></tr>';
+    html+='<tr><td>Split strategy</td><td>'+stratLabel+'</td></tr>';
+    html+='<tr><td>Even-pace 5K</td><td>'+fmtClock(halfEven)+'</td></tr>';
+    html+='<tr><td>Plan 5K mark</td><td>'+fmtClock(halfPlan)+'</td></tr>';
+    html+='</table>';
+
+    html+='<div class="tip-box"><strong>Tip:</strong> '+percentileNote(totalSec)+' Start the first km slightly controlled, settle into '+heroPace+', and aim for 5K near '+fmtClock(halfPlan)+'.</div>';
+    html+='<div class="note-box"><strong>Note:</strong> Splits assume flat, even effort. Adjust for hills, heat, wind, and crowding. Practice goal pace in training before race day.</div>';
+    html+='<div class="btn-row" style="margin-top:14px"><button type="button" class="btn-ghost" id="btnCopy">Copy results</button></div>';
+
+    byId('results').innerHTML=html;
+    byId('results').classList.add('show');
+    byId('planPreview').classList.add('hide');
+    window._last=byId('results').innerText;
+    var copyBtn=byId('btnCopy');
+    if(copyBtn){
+      copyBtn.addEventListener('click',function(){
+        navigator.clipboard.writeText(window._last.replace(/\s+/g,' ').trim()).then(function(){alert('Copied!');});
+      });
+    }
+    byId('results').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+
+  function reset(){
+    unit='met'; mode='time'; interval='km'; splitMode='even';
+    document.querySelectorAll('#unitRow .unit-btn').forEach(function(b){
+      b.classList.toggle('active',b.getAttribute('data-unit')==='met');
+    });
+    document.querySelectorAll('#modeRow .mode-btn').forEach(function(b){
+      b.classList.toggle('active',b.getAttribute('data-mode')==='time');
+    });
+    document.querySelectorAll('#intervalRow .mode-btn').forEach(function(b){
+      b.classList.toggle('active',b.getAttribute('data-int')==='km');
+    });
+    document.querySelectorAll('#splitRow .mode-btn').forEach(function(b){
+      b.classList.toggle('active',b.getAttribute('data-split')==='even');
+    });
+    document.querySelectorAll('#goalPresets .goal-btn').forEach(function(b){
+      b.classList.toggle('active',b.getAttribute('data-m')==='50');
+    });
+    byId('panelTime').classList.add('show');
+    byId('panelPace').classList.remove('show');
+    byId('goalM').value='50';
+    byId('goalS').value='0';
+    byId('paceMin').value='5';
+    byId('paceSec').value='0';
+    byId('paceUnitLbl').textContent='per km';
+    byId('results').classList.remove('show');
+    byId('results').innerHTML='';
+    byId('planPreview').classList.remove('hide');
+  }
+
+  function renderGoalChart(){
+    var goals=[30,32,35,38,40,42,45,48,50,55,60,65,70,75,80];
+    var tbody=byId('goalChart').querySelector('tbody');
+    var html='';
+    for(var i=0;i<goals.length;i++){
+      var sec=goals[i]*60;
+      var pKm=sec/DIST_KM;
+      var pMi=sec/DIST_MI;
+      var sp=3600/pKm;
+      html+='<tr><td>'+fmtClock(sec)+'</td><td>'+fmtPace(pKm)+'</td><td>'+fmtPace(pMi)+'</td><td>'+sp.toFixed(2)+'</td></tr>';
+    }
+    tbody.innerHTML=html;
+  }
+
+  document.querySelectorAll('#unitRow .unit-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      unit=btn.getAttribute('data-unit');
+      document.querySelectorAll('#unitRow .unit-btn').forEach(function(b){b.classList.remove('active');});
+      btn.classList.add('active');
+      byId('paceUnitLbl').textContent=unit==='met'?'per km':'per mile';
+    });
+  });
+
+  document.querySelectorAll('#modeRow .mode-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      mode=btn.getAttribute('data-mode');
+      document.querySelectorAll('#modeRow .mode-btn').forEach(function(b){b.classList.remove('active');});
+      btn.classList.add('active');
+      byId('panelTime').classList.toggle('show',mode==='time');
+      byId('panelPace').classList.toggle('show',mode==='pace');
+    });
+  });
+
+  document.querySelectorAll('#intervalRow .mode-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      interval=btn.getAttribute('data-int');
+      document.querySelectorAll('#intervalRow .mode-btn').forEach(function(b){b.classList.remove('active');});
+      btn.classList.add('active');
+    });
+  });
+
+  document.querySelectorAll('#splitRow .mode-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      splitMode=btn.getAttribute('data-split');
+      document.querySelectorAll('#splitRow .mode-btn').forEach(function(b){b.classList.remove('active');});
+      btn.classList.add('active');
+    });
+  });
+
+  document.querySelectorAll('#goalPresets .goal-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      byId('goalM').value=btn.getAttribute('data-m');
+      byId('goalS').value=btn.getAttribute('data-s');
+      document.querySelectorAll('#goalPresets .goal-btn').forEach(function(b){b.classList.remove('active');});
+      btn.classList.add('active');
+    });
+  });
+
+  byId('btnCalc').addEventListener('click',function(e){e.preventDefault();calc();});
+  byId('btnReset').addEventListener('click',function(e){e.preventDefault();reset();});
+  byId('btnExample').addEventListener('click',function(e){e.preventDefault();reset();calc();});
+
+  ['goalM','goalS','paceMin','paceSec'].forEach(function(id){
+    var el=byId(id);
+    if(el) el.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();calc();}});
+  });
+
+  renderGoalChart();
+})();
+</script>
+</body>
+</html>
